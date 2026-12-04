@@ -1,0 +1,12 @@
+{
+  "&Apply": "应用(&A)",
+  "C&lear": "清除(&L)",
+  "&Reset": "重置(&R)",
+  "&Cancel": "取消(&C)",
+  "Working set mi&numum": "工作集最小值(&N)",
+  "Working set ma&ximum": "工作集最大值(&X)",
+  "Adjust Cache Settings": "调整缓存设置",
+  "Current size": "当前大小",
+  "Peak size": "峰值大小",
+  "Cache Information": "缓存信息"
+}

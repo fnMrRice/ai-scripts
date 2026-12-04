@@ -1,0 +1,198 @@
+{
+  "suite_release": "2026.02.06",
+  "default_locale": "zh_CN",
+  "tools": [
+    {
+      "slug": "accessenum",
+      "name": "AccessEnum",
+      "expected_version": "1.35.0.0",
+      "exe_32": "AccessEnum.exe",
+      "exe_64": null,
+      "translation_file": "translations/{locale}/accessenum.json"
+    },
+    {
+      "slug": "adexplorer",
+      "name": "ADExplorer",
+      "expected_version": "1.52.0.0",
+      "exe_32": "ADExplorer.exe",
+      "exe_64": "ADExplorer64.exe",
+      "translation_file": "translations/{locale}/adexplorer.json"
+    },
+    {
+      "slug": "adinsight",
+      "name": "ADInsight",
+      "expected_version": "1.20.0.0",
+      "exe_32": "ADInsight.exe",
+      "exe_64": "ADInsight64.exe",
+      "translation_file": "translations/{locale}/adinsight.json"
+    },
+    {
+      "slug": "autologon",
+      "name": "Autologon",
+      "expected_version": "3.1.0.0",
+      "exe_32": "Autologon.exe",
+      "exe_64": "Autologon64.exe",
+      "translation_file": "translations/{locale}/autologon.json"
+    },
+    {
+      "slug": "autoruns",
+      "name": "Autoruns",
+      "expected_version": "14.11.0.0",
+      "exe_32": "Autoruns.exe",
+      "exe_64": "Autoruns64.exe",
+      "translation_file": "translations/{locale}/autoruns.json"
+    },
+    {
+      "slug": "bginfo",
+      "name": "BgInfo",
+      "expected_version": "4.33.0.0",
+      "exe_32": "Bginfo.exe",
+      "exe_64": "Bginfo64.exe",
+      "translation_file": "translations/{locale}/bginfo.json"
+    },
+    {
+      "slug": "cacheset",
+      "name": "CacheSet",
+      "expected_version": "1.2.0.1",
+      "exe_32": "Cacheset.exe",
+      "exe_64": "Cacheset64.exe",
+      "translation_file": "translations/{locale}/cacheset.json"
+    },
+    {
+      "slug": "cpustres",
+      "name": "CPUSTRES",
+      "expected_version": "1.0.0.0",
+      "exe_32": "CPUSTRES.EXE",
+      "exe_64": "CPUSTRES64.EXE",
+      "translation_file": "translations/{locale}/cpustres.json"
+    },
+    {
+      "slug": "dbgview",
+      "name": "DebugView",
+      "expected_version": "4.90.0.0",
+      "exe_32": "Dbgview.exe",
+      "exe_64": "dbgview64.exe",
+      "translation_file": "translations/{locale}/dbgview.json"
+    },
+    {
+      "slug": "desktops",
+      "name": "Desktops",
+      "expected_version": "2.1.0.0",
+      "exe_32": "Desktops.exe",
+      "exe_64": "Desktops64.exe",
+      "translation_file": "translations/{locale}/desktops.json"
+    },
+    {
+      "slug": "disk2vhd",
+      "name": "Disk2vhd",
+      "expected_version": "2.0.2.0",
+      "exe_32": "disk2vhd.exe",
+      "exe_64": "disk2vhd64.exe",
+      "translation_file": "translations/{locale}/disk2vhd.json"
+    },
+    {
+      "slug": "diskmon",
+      "name": "DiskMon",
+      "expected_version": "2.0.2.0",
+      "exe_32": "Diskmon.exe",
+      "exe_64": "Diskmon64.exe",
+      "translation_file": "translations/{locale}/diskmon.json"
+    },
+    {
+      "slug": "diskview",
+      "name": "DiskView",
+      "expected_version": "2.41.0.0",
+      "exe_32": "DiskView.exe",
+      "exe_64": "DiskView64.exe",
+      "translation_file": "translations/{locale}/diskview.json"
+    },
+    {
+      "slug": "notmyfault",
+      "name": "NotMyFault",
+      "expected_version": "4.30.0.0",
+      "exe_32": "notmyfault.exe",
+      "exe_64": "notmyfault64.exe",
+      "translation_file": "translations/{locale}/notmyfault.json"
+    },
+    {
+      "slug": "portmon",
+      "name": "PortMon",
+      "expected_version": "3.0.3.0",
+      "exe_32": "portmon.exe",
+      "exe_64": null,
+      "translation_file": "translations/{locale}/portmon.json"
+    },
+    {
+      "slug": "procexp",
+      "name": "Process Explorer",
+      "expected_version": "17.9.0.0",
+      "exe_32": "procexp.exe",
+      "exe_64": "procexp64.exe",
+      "translation_file": "translations/{locale}/procexp.json"
+    },
+    {
+      "slug": "procmon",
+      "name": "Process Monitor",
+      "expected_version": "4.1.0.0",
+      "exe_32": "Procmon.exe",
+      "exe_64": "Procmon64.exe",
+      "translation_file": "translations/{locale}/procmon.json"
+    },
+    {
+      "slug": "rammap",
+      "name": "RAMMap",
+      "expected_version": "1.62.0.0",
+      "exe_32": "RAMMap.exe",
+      "exe_64": "RAMMap64.exe",
+      "translation_file": "translations/{locale}/rammap.json"
+    },
+    {
+      "slug": "shareenum",
+      "name": "ShareEnum",
+      "expected_version": "1.6.1.0",
+      "exe_32": "ShareEnum.exe",
+      "exe_64": "ShareEnum64.exe",
+      "translation_file": "translations/{locale}/shareenum.json"
+    },
+    {
+      "slug": "shellrunas",
+      "name": "ShellRunas",
+      "expected_version": "1.2.0.0",
+      "exe_32": "ShellRunas.exe",
+      "exe_64": null,
+      "translation_file": "translations/{locale}/shellrunas.json"
+    },
+    {
+      "slug": "tcpview",
+      "name": "TCPView",
+      "expected_version": "4.19.0.0",
+      "exe_32": "tcpview.exe",
+      "exe_64": "tcpview64.exe",
+      "translation_file": "translations/{locale}/tcpview.json"
+    },
+    {
+      "slug": "vmmap",
+      "name": "VMMap",
+      "expected_version": "3.40.0.0",
+      "exe_32": "vmmap.exe",
+      "exe_64": "vmmap64.exe",
+      "translation_file": "translations/{locale}/vmmap.json"
+    },
+    {
+      "slug": "winobj",
+      "name": "WinObj",
+      "expected_version": "3.14.0.0",
+      "exe_32": "Winobj.exe",
+      "exe_64": "Winobj64.exe",
+      "translation_file": "translations/{locale}/winobj.json"
+    },
+    {
+      "slug": "zoomit",
+      "name": "ZoomIt",
+      "expected_version": "10.0.0.0",
+      "exe_32": "ZoomIt.exe",
+      "exe_64": "ZoomIt64.exe",
+      "translation_file": "translations/{locale}/zoomit.json"
+    }
+  ]
+}

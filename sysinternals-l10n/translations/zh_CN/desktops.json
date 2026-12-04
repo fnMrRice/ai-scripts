@@ -1,0 +1,13 @@
+{
+  "OK": "确定",
+  "Cancel": "取消",
+  "Copyright © 2006-2012 Mark Russinovich and Bryce Cogswell": "版权所有 © 2006-2012 Mark Russinovich 和 Bryce Cogswell",
+  "Desktops enables four virtual desktops. You can switch between virtual desktops either by clicking on the Desktops tray icon and selecting one, or by using a hotkey.": "Desktops 可启用四个虚拟桌面。您可以通过单击 Desktops 托盘图标并选择桌面，或使用热键在虚拟桌面之间切换。",
+  "Number (1, 2, 3, 4)": "数字键 (1, 2, 3, 4)",
+  "Function (F1, F2, F3, F4)": "功能键 (F1, F2, F3, F4)",
+  "Specify the hotkey modifier keys and desktop specifier:": "指定热键修饰键和桌面指定键:",
+  "Run automatically at logon": "登录时自动运行",
+  "Press to create Desktop 2": "点击创建桌面 2",
+  "Press to create Desktop 3": "点击创建桌面 3",
+  "Press to create desktop 4": "点击创建桌面 4"
+}

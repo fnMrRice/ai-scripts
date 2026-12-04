@@ -1,0 +1,15 @@
+{
+  "&Create": "创建(&C)",
+  "C&ancel": "取消(&A)",
+  "Copyright © 2006-2009 Mark Russinovich and Bryce Cogswell": "版权所有 © 2006-2009 Mark Russinovich 和 Bryce Cogswell",
+  "VHD File name:": "VHD 文件名:",
+  "Progress:": "进度:",
+  "C&lose": "关闭(&L)",
+  "Volumes to include:": "要包含的卷:",
+  "Version": "版本",
+  "Estimate": "估计大小",
+  "&Help": "帮助(&H)",
+  "&Prepare for use in Virtual PC": "准备用于 Virtual PC(&P)",
+  "&Use Volume Shadow Copy": "使用卷影复制(&U)",
+  "U&se Vhdx": "使用 VHDX(&S)"
+}
