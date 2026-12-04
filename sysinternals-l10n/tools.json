@@ -1,5 +1,5 @@
 {
-  "suite_release": "2026.02.06",
+  "suite_release": "2026.11.05",
   "default_locale": "zh_CN",
   "tools": [
     {
@@ -37,7 +37,7 @@
     {
       "slug": "autoruns",
       "name": "Autoruns",
-      "expected_version": "14.11.0.0",
+      "expected_version": "14.30.0.0",
       "exe_32": "Autoruns.exe",
       "exe_64": "Autoruns64.exe",
       "translation_file": "translations/{locale}/autoruns.json"
@@ -45,7 +45,7 @@
     {
       "slug": "bginfo",
       "name": "BgInfo",
-      "expected_version": "4.33.0.0",
+      "expected_version": "4.34.0.0",
       "exe_32": "Bginfo.exe",
       "exe_64": "Bginfo64.exe",
       "translation_file": "translations/{locale}/bginfo.json"
@@ -61,7 +61,7 @@
     {
       "slug": "coreinfoex",
       "name": "CoreinfoEx",
-      "expected_version": "4.0.0.0",
+      "expected_version": "4.0.2.0",
       "exe_32": "CoreinfoEx.exe",
       "exe_64": "CoreinfoEx64.exe",
       "translation_file": "translations/{locale}/coreinfoex.json"
@@ -77,7 +77,7 @@
     {
       "slug": "dbgview",
       "name": "DebugView",
-      "expected_version": "4.90.0.0",
+      "expected_version": "5.2.0.0",
       "exe_32": "Dbgview.exe",
       "exe_64": "dbgview64.exe",
       "translation_file": "translations/{locale}/dbgview.json"
@@ -125,7 +125,7 @@
     {
       "slug": "notmyfault",
       "name": "NotMyFault",
-      "expected_version": "4.30.0.0",
+      "expected_version": "4.60.0.0",
       "exe_32": "notmyfault.exe",
       "exe_64": "notmyfault64.exe",
       "translation_file": "translations/{locale}/notmyfault.json"
@@ -141,7 +141,7 @@
     {
       "slug": "procexp",
       "name": "Process Explorer",
-      "expected_version": "17.9.0.0",
+      "expected_version": "17.21.0.0",
       "exe_32": "procexp.exe",
       "exe_64": "procexp64.exe",
       "translation_file": "translations/{locale}/procexp.json"
@@ -149,7 +149,7 @@
     {
       "slug": "procmon",
       "name": "Process Monitor",
-      "expected_version": "4.1.0.0",
+      "expected_version": "4.13.0.0",
       "exe_32": "Procmon.exe",
       "exe_64": "Procmon64.exe",
       "translation_file": "translations/{locale}/procmon.json"
@@ -157,7 +157,7 @@
     {
       "slug": "rammap",
       "name": "RAMMap",
-      "expected_version": "1.62.0.0",
+      "expected_version": "1.63.0.0",
       "exe_32": "RAMMap.exe",
       "exe_64": "RAMMap64.exe",
       "translation_file": "translations/{locale}/rammap.json"
@@ -205,7 +205,7 @@
     {
       "slug": "zoomit",
       "name": "ZoomIt",
-      "expected_version": "10.0.0.0",
+      "expected_version": "12.31.0.0",
       "exe_32": "ZoomIt.exe",
       "exe_64": "ZoomIt64.exe",
       "translation_file": "translations/{locale}/zoomit.json"

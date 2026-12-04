@@ -66,12 +66,12 @@ sysinternals-l10n/
 
 ### 1. Resource-only multi-language localization (default, no suffix → `<dir>/localized/`)
 ```powershell
-python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.02.06"
+python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.11.05"
 ```
 
 ### 2. Patch both PE resources and hardcoded `.rdata` strings (auto `-zh_CN` suffix)
 ```powershell
-python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.02.06" --patch-hardcoded
+python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.11.05" --patch-hardcoded
 ```
 
 ### 3. Use Chinese CLI output or select specific tools
@@ -110,6 +110,6 @@ python .\sysinternals-l10n\localize.py --dir "<suite_dir>" --tools procexp --sho
 
 - **Curating `hardcoded` entries**: `.rdata` also holds registry keys, API/DLL names, kernel object types, and command-line flags. Only add verified UI display strings to `"hardcoded"`, and always preserve `printf` format specifiers (`%s`, `%d`, etc.) in their exact argument order.
 - **Overflow relocation scope**: On x86, all absolute pointers to `.rdata` are listed in `.reloc`. On x64, pointer tables (`.reloc` `DIR64`) and standard RIP-relative `LEA` instructions are relocated; if an overflow string is referenced through an unconventional instruction pattern that cannot be verified, it is skipped safely rather than corrupting code.
-- **Not covered**: Pure CLI tools (`handle`, `PsExec`, `sigcheck`, etc.) and the `.NET` self-contained single-file `RDCMan.exe` (68 MB) do not use standard Win32 PE UI resources or `.rdata` string tables.
+- **Not covered**: Pure CLI tools (`handle`, `PsExec`, `sigcheck`, etc.), `.NET` self-contained single-file `RDCMan.exe` (68 MB), and `NotMyFault` v4.60+ (rewritten in Rust without Win32 dialog resources; v4.30 Win32 dialog translations are kept for backward compatibility).
 - **BgInfo `.bgi` note**: In `--patch-hardcoded` mode, translating BgInfo's `Fields` list also localizes the `<Field>` placeholder tokens used in new templates; existing English `.bgi` config files expect the original English field tokens.
 - **Digital signatures**: Modifying PE resources or `.rdata` invalidates Microsoft's Authenticode signature on the generated copies (originals remain untouched).

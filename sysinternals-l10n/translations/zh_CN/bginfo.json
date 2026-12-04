@@ -152,7 +152,8 @@
     "Bold": "加粗",
     "Italic": "倾斜",
     "Underline": "下划线",
-    "Align Right": "右对齐"
+    "Align Right": "右对齐",
+    "Copyright ï¿½ 2000-2025 Bryce Cogswell": "版权所有 © 2000-2025 Bryce Cogswell"
   },
   "hardcoded": {
     "Boot Time": "启动时间",

@@ -110,6 +110,7 @@
     "Data Cache": "数据缓存",
     "Trace Cache": "追踪缓存",
     "Unknown Cache": "未知缓存",
-    "This application requires Windows 10 or Windows Server 2019 or newer.": "此应用程序需要 Windows 10 或 Windows Server 2019 及更高版本。"
+    "This application requires Windows 10 or Windows Server 2019 or newer.": "此应用程序需要 Windows 10 或 Windows Server 2019 及更高版本。",
+    " are color-coded with Orange, Green and Blue Borders.": " 分别以橙色、绿色和蓝色边框区分。"
   }
 }

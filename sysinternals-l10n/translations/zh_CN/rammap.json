@@ -42,7 +42,9 @@
     "Empty System Working Sets": "清空系统工作集",
     "Empty Modified Page List": "清空已修改页面列表",
     "Empty Standby List": "清空备用列表",
-    "Empty Priority 0 standby List": "清空优先级 0 备用列表"
+    "Empty Priority 0 standby List": "清空优先级 0 备用列表",
+    "Initializing...": "正在初始化...",
+    "Saving...": "正在保存..."
   },
   "hardcoded": {
     "Usage": "用途",

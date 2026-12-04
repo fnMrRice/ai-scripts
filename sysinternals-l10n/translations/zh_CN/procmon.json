@@ -352,7 +352,9 @@
     "Address": "地址",
     "Module": "模块",
     "Location": "位置",
-    "High Resolution Process Start": "高分辨率进程启动"
+    "High Resolution Process Start": "高分辨率进程启动",
+    "Process Tree PID": "进程树 PID",
+    "Show IPC Activity\nShow IPC Activity": "显示 IPC 活动\n显示 IPC 活动"
   },
   "hardcoded": {
     "Process Name": "进程名称",

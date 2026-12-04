@@ -66,12 +66,12 @@ sysinternals-l10n/
 
 ### 1. 仅修改 PE 资源（默认多语言模式，无后缀，输出至 `<dir>/localized/`）
 ```powershell
-python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.02.06"
+python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.11.05"
 ```
 
 ### 2. 同时修改 PE 资源与 `.rdata` 硬编码字符串（默认自动加 `-zh_CN` 后缀）
 ```powershell
-python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.02.06" --patch-hardcoded
+python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.11.05" --patch-hardcoded
 ```
 
 ### 3. 使用中文提示或仅处理指定工具
@@ -110,6 +110,6 @@ python .\sysinternals-l10n\localize.py --dir "<套件目录>" --tools procexp --
 
 - **谨慎填写 `hardcoded` 词条**：`.rdata` 中混有注册表路径、DLL/API 名称、内核对象类型及命令行开关等程序逻辑依赖字符串，只应将确认属于界面显示的文本放入 `"hardcoded"`，且必须严格保持 `printf` 占位符（`%s`、`%d` 等）的顺序与类型一致。
 - **超长重定位能力边界**：x86 架构下指向 `.rdata` 的绝对地址均位于 `.reloc` 表中；x64 架构下支持重定向 `.reloc` (`DIR64`) 指针表与标准 RIP 相对寻址 `LEA` 指令。若极少数超长字符串通过非常规指令计算地址而无法确认全部引用，脚本会安全跳过并提示警告，避免破坏可执行文件。
-- **未覆盖工具**：纯命令行工具（`handle`、`PsExec`、`sigcheck` 等）以及 `.NET` 单文件自包含程序 `RDCMan.exe`（68 MB）不使用标准 Win32 PE 界面资源或 `.rdata` 字符串表。
+- **未覆盖工具**：纯命令行工具（`handle`、`PsExec`、`sigcheck` 等）、`.NET` 单文件自包含程序 `RDCMan.exe`（68 MB），以及 `NotMyFault` v4.60+（已使用 Rust 重写且不再包含 Win32 对话框资源；词典中仍保留 v4.30 旧版译文以向下兼容）。
 - **BgInfo 配置文件提示**：开启 `--patch-hardcoded` 后，BgInfo 右侧字段列表翻译为中文，新建配置会使用对应的 `<字段名>` 占位符；若需加载旧版英文 `.bgi` 配置文件，请使用默认仅改资源模式。
 - **数字签名说明**：修改 PE 资源或 `.rdata` 会使生成副本的 Microsoft Authenticode 签名失效（原版 EXE 不受任何影响）。

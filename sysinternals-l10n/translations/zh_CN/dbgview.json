@@ -137,7 +137,14 @@
     "Capture Kernel (Ctrl+K)": "捕获内核 (Ctrl+K)",
     "Font": "字体",
     "Log to File (Ctrl+G)": "记录到文件 (Ctrl+G)",
-    "Open (Ctrl+O)": "打开 (Ctrl+O)"
+    "Open (Ctrl+O)": "打开 (Ctrl+O)",
+    "Copyright © 2008-2026 Mark Russinovich": "版权所有 © 2008-2026 Mark Russinovich",
+    "DebugView Remote Client v4.91": "DebugView 远程客户端 v4.91",
+    "DebugView v5.02": "DebugView v5.02",
+    "H&ide When Minimized": "最小化时隐藏(&I)",
+    "Hide Tool&bar\tCtrl+B": "隐藏工具栏(&B)\tCtrl+B",
+    "Log to Fi&le As...": "日志另存为(&L)...",
+    "Select &All\tCtrl+Shift+A": "全选(&A)\tCtrl+Shift+A"
   },
   "hardcoded": {},
   "hardcoded_ansi": {
