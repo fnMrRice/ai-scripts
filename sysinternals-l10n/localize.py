@@ -162,6 +162,7 @@ def main() -> None:
                 suite_dir=args.dir,
                 out_dir=out_dir,
                 suffix=suffix,
+                locale=args.locale,
                 target_lang_id=target_lang_id,
                 replace_lang=replace_lang,
                 patch_hardcoded=args.patch_hardcoded,

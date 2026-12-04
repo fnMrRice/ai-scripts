@@ -1,14 +1,18 @@
 """
 PE .rdata hardcoded string patcher with safe in-place patching and .l10n section relocation.
 
-Strategy for each matched UTF-16LE string in .rdata:
-  1. Verify exact whole-string boundary (not a substring inside a longer string).
-  2. Scan all references to .rdata from:
+Supports both UTF-16LE ('hardcoded') and locale ANSI codepage ('hardcoded_ansi') strings.
+
+Strategy for each matched string in .rdata:
+  1. Skip known unsafe strings (e.g. Sysinternals ShowEula() strings whose wcslen is baked
+     into compile-time constant offsets inside an in-memory DLGTEMPLATE builder).
+  2. Verify exact whole-string boundary (not a substring inside a longer string).
+  3. Scan all references to .rdata from:
      - PE Base Relocation Table (.reloc): x86 HIGHLOW (32-bit) & x64 DIR64 (64-bit) pointers.
      - x64 .text RIP-relative LEA instructions (REX.W 0x48/0x4C + 0x8D + ModRM[mod=00,rm=101]).
-  3. If encoded new bytes fit inside the original buffer AND no reference points inside the
+  4. If encoded new bytes fit inside the original buffer AND no reference points inside the
      tail of the string (MSVC /GF string pooling guard): patch in-place and zero-pad.
-  4. Otherwise (overflow or tail-shared): allocate the new string in a newly appended read-only
+  5. Otherwise (overflow or tail-shared): allocate the new string in a newly appended read-only
      PE section ('.l10n') and redirect all discovered .reloc and x64 RIP-relative LEA references.
      If no references can be reliably located for an overflow string, skip it safely with a warning.
 """
@@ -20,6 +24,35 @@ from typing import Dict, List, Optional, Set, Tuple
 
 IMAGE_SCN_CNT_INITIALIZED_DATA = 0x00000040
 IMAGE_SCN_MEM_READ = 0x40000000
+
+# Sysinternals shared ShowEula() embeds compile-time sizeof(L"...") offsets into its
+# runtime DLGTEMPLATE builder. Changing the length of these strings corrupts the EULA dialog.
+UNSAFE_RDATA_STRINGS: Set[str] = {
+    "Sysinternals License",
+    "%s License Agreement",
+    "License Agreement",
+    "You can also use the /accepteula command-line switch to accept the EULA.",
+    "&Agree",
+    "&Decline",
+    "&Print",
+}
+
+LOCALE_TO_ANSI_CP: Dict[str, str] = {
+    "zh_CN": "gbk",
+    "zh-CN": "gbk",
+    "zh_TW": "cp950",
+    "zh-TW": "cp950",
+    "zh_HK": "cp950",
+    "zh-HK": "cp950",
+    "ja_JP": "cp932",
+    "ja": "cp932",
+    "ko_KR": "cp949",
+    "ko": "cp949",
+}
+
+
+def resolve_ansi_encoding(locale: str) -> str:
+    return LOCALE_TO_ANSI_CP.get(locale, "cp1252")
 
 
 @dataclass
@@ -171,7 +204,6 @@ def _scan_x64_rip_lea_refs(data: bytes, pe: PEInfo, rdata_rva_start: int, rdata_
     base_rva = text_sec.vrva
     base_off = text_sec.rptr
 
-    # Match REX.W (0x48 or 0x4C) + 0x8D (LEA) + ModRM with (mod=00, rm=101 -> (b & 0xC7) == 0x05)
     for i in range(n - 7):
         b0 = text[i]
         if (b0 == 0x48 or b0 == 0x4C) and text[i + 1] == 0x8D and (text[i + 2] & 0xC7) == 0x05:
@@ -184,10 +216,6 @@ def _scan_x64_rip_lea_refs(data: bytes, pe: PEInfo, rdata_rva_start: int, rdata_
 
 
 def _iter_exact_utf16_matches(rdata: bytes, rdata_rva: int, needle: str, all_ref_rvas: Set[int]) -> List[Tuple[int, int]]:
-    """
-    Find all exact whole-string occurrences of needle (UTF-16LE + NUL) in rdata.
-    Returns list of (offset_in_rdata, rva).
-    """
     pat = needle.encode("utf-16le") + b"\x00\x00"
     results: List[Tuple[int, int]] = []
     start = 0
@@ -197,21 +225,35 @@ def _iter_exact_utf16_matches(rdata: bytes, rdata_rva: int, needle: str, all_ref
             break
         start = idx + 2
         if idx & 1:
-            continue  # UTF-16LE strings are 2-byte aligned
+            continue
         rva = rdata_rva + idx
-        # Whole-string guard: either directly referenced by code/reloc, or preceded by NUL / start of section
         if rva in all_ref_rvas or idx == 0 or rdata[idx - 2 : idx] == b"\x00\x00":
             results.append((idx, rva))
     return results
 
 
-def dump_referenced_rdata_strings(exe_path: str, min_len: int = 2, max_len: int = 200) -> List[str]:
-    """Extract unique UTF-16LE strings in .rdata that are directly referenced by .reloc or x64 LEA."""
+def _iter_exact_ascii_matches(rdata: bytes, rdata_rva: int, needle: str, all_ref_rvas: Set[int]) -> List[Tuple[int, int]]:
+    pat = needle.encode("ascii") + b"\x00"
+    results: List[Tuple[int, int]] = []
+    start = 0
+    while True:
+        idx = rdata.find(pat, start)
+        if idx < 0:
+            break
+        start = idx + 1
+        rva = rdata_rva + idx
+        if rva in all_ref_rvas or idx == 0 or rdata[idx - 1] == 0:
+            results.append((idx, rva))
+    return results
+
+
+def dump_referenced_rdata_strings(exe_path: str, min_len: int = 2, max_len: int = 200) -> Dict[str, List[str]]:
+    """Extract unique referenced UTF-16LE and ASCII strings from .rdata."""
     data = Path(exe_path).read_bytes()
     pe = parse_pe_info(data)
     rd_sec = pe.section_by_name(".rdata")
     if rd_sec is None:
-        return []
+        return {"utf16": [], "ascii": []}
 
     rd = data[rd_sec.rptr : rd_sec.rptr + rd_sec.rsize]
     rd_start, rd_end = rd_sec.vrva, rd_sec.vrva + rd_sec.rsize
@@ -223,36 +265,47 @@ def dump_referenced_rdata_strings(exe_path: str, min_len: int = 2, max_len: int 
         if rd_start <= rva < rd_end
     )
 
-    seen: Set[str] = set()
-    strings: List[str] = []
+    seen_u16: Set[str] = set()
+    u16_list: List[str] = []
+    seen_asc: Set[str] = set()
+    asc_list: List[str] = []
+
     for rva in candidate_rvas:
         off = rva - rd_start
-        if off & 1:
-            continue
-        end = off
-        limit = min(len(rd), off + max_len * 2)
-        while end + 2 <= limit:
-            if rd[end] == 0 and rd[end + 1] == 0:
-                break
-            end += 2
-        if end + 2 > len(rd) or rd[end : end + 2] != b"\x00\x00":
-            continue
-        try:
-            s = rd[off:end].decode("utf-16le")
-        except UnicodeDecodeError:
-            continue
-        if len(s) >= min_len and all((0x20 <= ord(c) <= 0x7E) or c in "\r\n\t" for c in s):
-            if s not in seen:
-                seen.add(s)
-                strings.append(s)
-    return strings
+        # Try UTF-16LE
+        if (off & 1) == 0:
+            end = off
+            limit = min(len(rd), off + max_len * 2)
+            while end + 2 <= limit:
+                if rd[end] == 0 and rd[end + 1] == 0:
+                    break
+                end += 2
+            if end + 2 <= len(rd) and rd[end : end + 2] == b"\x00\x00":
+                try:
+                    s = rd[off:end].decode("utf-16le")
+                    if len(s) >= min_len and all((0x20 <= ord(c) <= 0x7E) or c in "\r\n\t" for c in s):
+                        if s not in seen_u16:
+                            seen_u16.add(s)
+                            u16_list.append(s)
+                        continue
+                except UnicodeDecodeError:
+                    pass
+
+        # Try ASCII
+        end_a = rd.find(b"\x00", off, min(len(rd), off + max_len))
+        if end_a > off and end_a - off >= min_len:
+            raw_a = rd[off:end_a]
+            if all((0x20 <= b <= 0x7E) or b in (9, 10, 13) for b in raw_a):
+                sa = raw_a.decode("ascii")
+                if sa not in seen_asc:
+                    seen_asc.add(sa)
+                    asc_list.append(sa)
+
+    return {"utf16": u16_list, "ascii": asc_list}
 
 
 def _append_l10n_section(buf: bytearray, pe: PEInfo, payload: bytes) -> Tuple[int, int]:
-    """
-    Append a new read-only PE section '.l10n' containing payload.
-    Returns (new_section_rva, new_section_file_offset).
-    """
+    """Append a new read-only PE section '.l10n' containing payload."""
     first_raw = min(s.rptr for s in pe.sections if s.rptr > 0)
     new_hdr_off = pe.section_table_off + pe.num_sections * 40
     if new_hdr_off + 40 > first_raw:
@@ -261,7 +314,6 @@ def _append_l10n_section(buf: bytearray, pe: PEInfo, payload: bytes) -> Tuple[in
     last_sec = max(pe.sections, key=lambda s: s.vrva)
     new_rva = _align_up(last_sec.vrva + max(last_sec.vsize, last_sec.rsize), pe.section_alignment)
 
-    # Pad file end to FileAlignment
     raw_ptr = _align_up(len(buf), pe.file_alignment)
     if raw_ptr > len(buf):
         buf.extend(b"\x00" * (raw_ptr - len(buf)))
@@ -272,7 +324,6 @@ def _append_l10n_section(buf: bytearray, pe: PEInfo, payload: bytes) -> Tuple[in
     if rsize > vsize:
         buf.extend(b"\x00" * (rsize - vsize))
 
-    # Write 40-byte IMAGE_SECTION_HEADER
     sec_hdr = struct.pack(
         "<8sIIIIIIHHI",
         b".l10n\x00\x00\x00",
@@ -288,7 +339,6 @@ def _append_l10n_section(buf: bytearray, pe: PEInfo, payload: bytes) -> Tuple[in
     )
     buf[new_hdr_off : new_hdr_off + 40] = sec_hdr
 
-    # Update NumberOfSections and SizeOfImage; clear PE CheckSum (recomputed by OS loader when 0)
     new_num_sec = pe.num_sections + 1
     new_size_of_image = _align_up(new_rva + vsize, pe.section_alignment)
     struct.pack_into("<H", buf, pe.e_lfanew + 6, new_num_sec)
@@ -298,20 +348,28 @@ def _append_l10n_section(buf: bytearray, pe: PEInfo, payload: bytes) -> Tuple[in
     return new_rva, raw_ptr
 
 
-def patch_rdata_strings(exe_path: Path, hardcoded_translations: Dict[str, str]) -> Dict:
+def patch_rdata_strings(
+    exe_path: Path,
+    hardcoded_utf16: Dict[str, str],
+    hardcoded_ansi: Optional[Dict[str, str]] = None,
+    locale: str = "zh_CN",
+) -> Dict:
     """
-    Patch hardcoded UTF-16LE strings in .rdata of exe_path in-place, or relocate overflow /
-    tail-shared strings into a newly appended '.l10n' section and redirect code/.reloc refs.
+    Patch hardcoded UTF-16LE (and optional ANSI) strings in .rdata of exe_path in-place,
+    or relocate overflow / tail-shared strings into a newly appended '.l10n' section and
+    redirect code/.reloc references.
     """
+    hardcoded_ansi = hardcoded_ansi or {}
     stats = {
         "in_place": 0,
         "relocated": 0,
         "skipped_no_ref": [],
+        "skipped_unsafe": [],
         "not_found": [],
         "refs_redirected": 0,
         "section_added": False,
     }
-    if not hardcoded_translations:
+    if not hardcoded_utf16 and not hardcoded_ansi:
         return stats
 
     raw = exe_path.read_bytes()
@@ -329,44 +387,55 @@ def patch_rdata_strings(exe_path: Path, hardcoded_translations: Dict[str, str]) 
 
     buf = bytearray(raw)
     reloc_queue: List[Tuple[int, bytes, List[int], List[Tuple[int, int]]]] = []
-    # Track already patched byte ranges in .rdata to avoid double-patching
     patched_rvas: Set[int] = set()
 
-    for src_text, dst_text in hardcoded_translations.items():
-        if not src_text or dst_text == src_text:
-            continue
-        matches = _iter_exact_utf16_matches(rdata_bytes, rd_start, src_text, all_ref_rvas)
-        if not matches:
-            stats["not_found"].append(src_text)
-            continue
-
-        old_encoded = src_text.encode("utf-16le") + b"\x00\x00"
-        new_encoded = dst_text.encode("utf-16le") + b"\x00\x00"
-
-        for rd_off, str_rva in matches:
-            if str_rva in patched_rvas:
+    def _queue_entries(mapping: Dict[str, str], is_utf16: bool) -> None:
+        ansi_cp = resolve_ansi_encoding(locale)
+        step = 2 if is_utf16 else 1
+        for src_text, dst_text in mapping.items():
+            if not src_text or dst_text == src_text:
                 continue
-            # Check if any reference points strictly inside the string (MSVC /GF tail-pooling)
-            tail_shared = any(
-                r in all_ref_rvas for r in range(str_rva + 2, str_rva + len(old_encoded), 2)
-            )
-            if len(new_encoded) <= len(old_encoded) and not tail_shared:
-                file_off = rd_sec.rptr + rd_off
-                padded = new_encoded + b"\x00" * (len(old_encoded) - len(new_encoded))
-                buf[file_off : file_off + len(old_encoded)] = padded
-                patched_rvas.add(str_rva)
-                stats["in_place"] += 1
+            if src_text in UNSAFE_RDATA_STRINGS:
+                stats["skipped_unsafe"].append(src_text)
+                continue
+            if is_utf16:
+                matches = _iter_exact_utf16_matches(rdata_bytes, rd_start, src_text, all_ref_rvas)
+                old_encoded = src_text.encode("utf-16le") + b"\x00\x00"
+                new_encoded = dst_text.encode("utf-16le") + b"\x00\x00"
             else:
-                r_ptrs = reloc_refs.get(str_rva, [])
-                r_leas = rip_refs.get(str_rva, [])
-                if not r_ptrs and not r_leas:
-                    stats["skipped_no_ref"].append(src_text)
+                matches = _iter_exact_ascii_matches(rdata_bytes, rd_start, src_text, all_ref_rvas)
+                old_encoded = src_text.encode("ascii") + b"\x00"
+                new_encoded = dst_text.encode(ansi_cp, errors="replace") + b"\x00"
+
+            if not matches:
+                stats["not_found"].append(src_text)
+                continue
+
+            for rd_off, str_rva in matches:
+                if str_rva in patched_rvas:
                     continue
-                reloc_queue.append((str_rva, new_encoded, r_ptrs, r_leas))
-                patched_rvas.add(str_rva)
+                tail_shared = any(
+                    r in all_ref_rvas for r in range(str_rva + step, str_rva + len(old_encoded), step)
+                )
+                if len(new_encoded) <= len(old_encoded) and not tail_shared:
+                    file_off = rd_sec.rptr + rd_off
+                    padded = new_encoded + b"\x00" * (len(old_encoded) - len(new_encoded))
+                    buf[file_off : file_off + len(old_encoded)] = padded
+                    patched_rvas.add(str_rva)
+                    stats["in_place"] += 1
+                else:
+                    r_ptrs = reloc_refs.get(str_rva, [])
+                    r_leas = rip_refs.get(str_rva, [])
+                    if not r_ptrs and not r_leas:
+                        stats["skipped_no_ref"].append(src_text)
+                        continue
+                    reloc_queue.append((str_rva, new_encoded, r_ptrs, r_leas))
+                    patched_rvas.add(str_rva)
+
+    _queue_entries(hardcoded_utf16, is_utf16=True)
+    _queue_entries(hardcoded_ansi, is_utf16=False)
 
     if reloc_queue:
-        # Pack relocated strings into .l10n section payload (4-byte aligned)
         payload = bytearray()
         offsets_in_sec: List[int] = []
         for _, new_encoded, _, _ in reloc_queue:
@@ -397,7 +466,6 @@ def patch_rdata_strings(exe_path: Path, hardcoded_translations: Dict[str, str]) 
             stats["relocated"] += 1
 
     if stats["in_place"] > 0 or stats["relocated"] > 0:
-        # Verify resulting PE header parses cleanly before saving
         parse_pe_info(bytes(buf))
         exe_path.write_bytes(bytes(buf))
 

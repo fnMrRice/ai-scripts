@@ -14,18 +14,21 @@
 ## 核心特性
 
 - **纯 Python + Win32 API**：零第三方依赖（`ctypes` + `kernel32` / `version` / `imagehlp`），无需安装 Resource Hacker 或 Visual Studio。
-- **数据驱动配置**：全部 24 款 GUI 工具的元信息（名称、32/64 位文件名、适配 `FileVersion`、翻译 JSON 路径模板）集中声明在 [`tools.json`](tools.json) 中。
-- **区分 `resources` 与 `hardcoded` 的 JSON 结构**：
+- **数据驱动配置**：全部 26 款 GUI 工具（49 个可执行文件，含 WinUI 的 `CoreinfoEx` 与 ANSI 的 `LoadOrd`）的元信息集中声明在 [`tools.json`](tools.json) 中。
+- **区分 `resources` / `hardcoded` / `hardcoded_ansi` 的 JSON 结构**：
   - 各工具词典位于 `translations/<LANG_ID>/<程序>.json`，明确区分资源字段与硬编码字段：
     ```json
     {
       "resources": { "&File": "文件(&F)" },
-      "hardcoded": { "Path": "路径", "Read": "读取" }
+      "hardcoded": { "Path": "路径", "Read": "读取" },
+      "hardcoded_ansi": { "Time": "时间", "Disk": "磁盘" }
     }
     ```
+    （`hardcoded` 用于 UTF-16LE `.rdata` 字符串；可选的 `hardcoded_ansi` 用于老式 ANSI `.rdata` 字符串，按目标语言代码页编码，如 `zh_CN` 使用 `gbk`。）
   - 脚本自身 CLI 提示默认使用英文，并内置多语言加载，读取 `translations/<LANG_ID>/ui.json`（可通过 `--ui-lang zh_CN` 或环境变量 `SYSINTERNALS_L10N_UI_LANG=zh_CN` 切换中文）。
 - **安全的 `.rdata` 硬编码修补与引用重定向（`l10n/rdata_patcher.py`）**：
-  - **原地修补**：UTF-16LE 中英文与常用汉字同为 2 字节/字符，中文译文通常更短，直接原地覆写并补零（同时检查 MSVC `/GF` 字符串尾部合并，防止误伤共享后缀的子串）。
+  - **内置 `ShowEula()` 安全白名单保护**：自动跳过 Sysinternals 共用 `ShowEula()` 中编译期写死字节偏移的字符串，彻底杜绝许可证弹窗空白或无法确认的问题。
+  - **原地修补**：更短/等长译文直接原地覆写并补零（同时检查 MSVC `/GF` 字符串尾部合并，防止误伤共享后缀的子串）。
   - **超长重定位**：当译文更长或存在尾部共享时，自动在 PE 末尾追加只读 `.l10n` 节存放新字符串，并自动重定向 `.reloc` 指针（x86 `HIGHLOW` / x64 `DIR64`）以及 x64 `.text` 中的 RIP 相对寻址 `LEA` 指令；若无法可靠定位引用则安全跳过并告警。
 - **32 位 / 64 位共用 + 内嵌 64 位 `BINRES` 自动同步**：
   - 同一工具的 32 位与 64 位共用同一份 JSON 词典。
@@ -107,5 +110,6 @@ python .\sysinternals-l10n\localize.py --dir "<套件目录>" --tools procexp --
 
 - **谨慎填写 `hardcoded` 词条**：`.rdata` 中混有注册表路径、DLL/API 名称、内核对象类型及命令行开关等程序逻辑依赖字符串，只应将确认属于界面显示的文本放入 `"hardcoded"`，且必须严格保持 `printf` 占位符（`%s`、`%d` 等）的顺序与类型一致。
 - **超长重定位能力边界**：x86 架构下指向 `.rdata` 的绝对地址均位于 `.reloc` 表中；x64 架构下支持重定向 `.reloc` (`DIR64`) 指针表与标准 RIP 相对寻址 `LEA` 指令。若极少数超长字符串通过非常规指令计算地址而无法确认全部引用，脚本会安全跳过并提示警告，避免破坏可执行文件。
-- **未覆盖工具**：纯命令行工具（`handle`、`PsExec`、`sigcheck` 等）、.NET 单文件 `RDCMan.exe` 以及代码动态构造界面的 `LoadOrd.exe`、`CoreinfoEx.exe` 不含 Win32 界面资源。
+- **未覆盖工具**：纯命令行工具（`handle`、`PsExec`、`sigcheck` 等）以及 `.NET` 单文件自包含程序 `RDCMan.exe`（68 MB）不使用标准 Win32 PE 界面资源或 `.rdata` 字符串表。
+- **BgInfo 配置文件提示**：开启 `--patch-hardcoded` 后，BgInfo 右侧字段列表翻译为中文，新建配置会使用对应的 `<字段名>` 占位符；若需加载旧版英文 `.bgi` 配置文件，请使用默认仅改资源模式。
 - **数字签名说明**：修改 PE 资源或 `.rdata` 会使生成副本的 Microsoft Authenticode 签名失效（原版 EXE 不受任何影响）。

@@ -145,12 +145,13 @@
     "Help": "帮助"
   },
   "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+    "Attribute": "属性",
+    "Value": "值",
+    "Number of Objects": "对象数",
+    "Number of Attributes": "属性数",
+    "RootDSE Attributes": "RootDSE 属性",
+    "Schema Statistics": "架构统计",
+    "Object successfully restored.": "对象已成功还原。",
+    "Unable to restore object:\r\n\r\n": "无法还原对象:\r\n\r\n"
   }
 }

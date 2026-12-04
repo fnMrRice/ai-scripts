@@ -134,12 +134,21 @@
     "The output file will be created as a native VMMap .mmp file unless you specify .xml or .csv as the file extension, which will save as XML or CSV respectively. ": "除非指定 .xml 或 .csv 作为文件扩展名（分别保存为 XML 或 CSV），否则输出文件将创建为原生 VMMap .mmp 文件。 "
   },
   "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+    "Address": "地址",
+    "Protection": "保护",
+    "Details": "详细信息",
+    "Timestamp": "时间戳",
+    "Committed": "已提交",
+    "Private": "专用",
+    "Total WS": "总工作集",
+    "Private WS": "专用工作集",
+    "Shareable WS": "可共享工作集",
+    "Shared WS": "共享工作集",
+    "Locked WS": "锁定工作集",
+    "Largest": "最大块",
+    "Blocks": "块数",
+    "Run as A&dministrator": "以管理员身份运行(&D)",
+    "Error attaching to process": "附加到进程时出错",
+    "Fragmentation analysis available only for 32-bit processes": "碎片分析仅适用于 32 位进程"
   }
 }

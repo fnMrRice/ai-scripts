@@ -95,12 +95,9 @@
     "Open this document": "打开此文档"
   },
   "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+    "Symbolic Link Target": "符号链接目标",
+    "Objects: 0": "对象: 0",
+    "Objects: %d": "对象: %d",
+    "This object type cannot be opened": "无法打开此对象类型"
   }
 }

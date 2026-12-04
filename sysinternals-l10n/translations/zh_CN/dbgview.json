@@ -139,13 +139,18 @@
     "Log to File (Ctrl+G)": "记录到文件 (Ctrl+G)",
     "Open (Ctrl+O)": "打开 (Ctrl+O)"
   },
-  "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+  "hardcoded": {},
+  "hardcoded_ansi": {
+    "Time": "时间",
+    "Debug Print": "调试输出",
+    "Computer": "计算机",
+    "DebugView - Not Connected": "DebugView - 未连接",
+    " (local)": " (本地)",
+    "Enable &Verbose Kernel Output": "启用详细内核输出(&V)",
+    "Capture &Global Win32": "捕获全局 Win32(&G)",
+    "Log &Boot": "记录引导日志(&B)",
+    "Connection attempt was terminated": "连接尝试已终止",
+    "Could not install DebugView driver.": "无法安装 DebugView 驱动程序。",
+    "File Not Found": "找不到文件"
   }
 }

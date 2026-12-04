@@ -10,13 +10,5 @@
     "Password:": "密码:",
     "&About": "关于(&A)"
   },
-  "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
-  }
+  "hardcoded": {}
 }

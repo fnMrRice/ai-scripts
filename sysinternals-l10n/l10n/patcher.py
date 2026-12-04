@@ -10,7 +10,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 from .i18n import BASE_DIR, ui_msg
 from .pe_resources import TranslateContext, transform_dialog, transform_menu, transform_string_table
-from .rdata_patcher import patch_rdata_strings
+from .rdata_patcher import parse_pe_info, patch_rdata_strings
 from .win32_api import (
     RT_DIALOG,
     RT_MENU,
@@ -54,6 +54,7 @@ LOCALE_TO_LANGID: Dict[str, int] = {
 class TranslationBundle:
     resources: Dict[str, str]
     hardcoded: Dict[str, str]
+    hardcoded_ansi: Dict[str, str]
 
 
 def resolve_lang_id(locale: str, explicit_lang_id: Optional[int] = None) -> int:
@@ -62,11 +63,19 @@ def resolve_lang_id(locale: str, explicit_lang_id: Optional[int] = None) -> int:
     return LOCALE_TO_LANGID.get(locale, 0x0409)
 
 
-def sha256_file(path: Path) -> str:
+def pe_body_fingerprint(data: bytes) -> Optional[str]:
+    """Hash .text + .rdata sections (ignoring Authenticode signature & CheckSum differences)."""
+    if len(data) < 0x40 or data[:2] != b"MZ":
+        return None
+    try:
+        pe = parse_pe_info(data)
+    except Exception:
+        return None
     h = hashlib.sha256()
-    with path.open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
+    for name in (".text", ".rdata"):
+        sec = pe.section_by_name(name)
+        if sec is not None:
+            h.update(data[sec.rptr : sec.rptr + sec.rsize])
     return h.hexdigest()
 
 
@@ -102,20 +111,23 @@ def load_translations(slug: str, locale: str = "zh_CN", dict_path: Optional[Path
     if not isinstance(data, dict):
         raise ValueError(ui_msg("dict_invalid", path=path))
 
-    if "resources" in data or "hardcoded" in data:
+    if "resources" in data or "hardcoded" in data or "hardcoded_ansi" in data:
         res_map = data.get("resources") or {}
         hc_map = data.get("hardcoded") or {}
-        if not isinstance(res_map, dict) or not isinstance(hc_map, dict):
+        hc_ansi_map = data.get("hardcoded_ansi") or {}
+        if not isinstance(res_map, dict) or not isinstance(hc_map, dict) or not isinstance(hc_ansi_map, dict):
             raise ValueError(ui_msg("dict_invalid", path=path))
         return TranslationBundle(
             resources={str(k): str(v) for k, v in res_map.items()},
             hardcoded={str(k): str(v) for k, v in hc_map.items()},
+            hardcoded_ansi={str(k): str(v) for k, v in hc_ansi_map.items()},
         )
 
     # Backward compatibility for flat {en: translated} JSON
     return TranslationBundle(
         resources={str(k): str(v) for k, v in data.items()},
         hardcoded={},
+        hardcoded_ansi={},
     )
 
 
@@ -150,6 +162,7 @@ def localize_exe(
     dst_path: Path,
     bundle: TranslationBundle,
     expected_version: str,
+    locale: str = "zh_CN",
     target_lang_id: int = 0x0804,
     replace_lang: bool = False,
     patch_hardcoded: bool = False,
@@ -194,9 +207,9 @@ def localize_exe(
 
     embedded_synced = 0
     if embedded_replace is not None:
-        orig_sha256, localized_64_bytes = embedded_replace
+        orig_fp, localized_64_bytes = embedded_replace
         for rname, lid, raw in read_binres(str(src_path)):
-            if hashlib.sha256(raw).hexdigest() == orig_sha256:
+            if pe_body_fingerprint(raw) == orig_fp:
                 updates.append(("BINRES", rname, lid, localized_64_bytes))
                 embedded_synced += 1
 
@@ -216,8 +229,8 @@ def localize_exe(
             write_resources(str(tmp_path), updates)
 
         # IMPORTANT: Patch .rdata / append .l10n AFTER UpdateResourceW finishes
-        if patch_hardcoded and bundle.hardcoded:
-            rdata_stats = patch_rdata_strings(tmp_path, bundle.hardcoded)
+        if patch_hardcoded and (bundle.hardcoded or bundle.hardcoded_ansi):
+            rdata_stats = patch_rdata_strings(tmp_path, bundle.hardcoded, bundle.hardcoded_ansi, locale=locale)
 
         verified, vmsg = verify_pe_resources(str(tmp_path))
         if not verified:
@@ -287,6 +300,7 @@ def localize_tool(
     suite_dir: Path,
     out_dir: Optional[Path] = None,
     suffix: str = "",
+    locale: str = "zh_CN",
     target_lang_id: int = 0x0804,
     replace_lang: bool = False,
     patch_hardcoded: bool = False,
@@ -297,26 +311,32 @@ def localize_tool(
     results: List[Dict] = []
     print(ui_msg("tool_hdr", name=tool_name, ver=expected_version))
 
+    if not bundle.resources and not patch_hardcoded:
+        print(ui_msg("skip_hardcoded_only", name=tool_name))
+        return results
+
     embedded_replace = None
 
     path_64 = find_case_insensitive(suite_dir, exe_64)
     if exe_64:
         if path_64:
             dst_64 = out_dir / make_localized_name(path_64.name, suffix)
-            orig_64_sha = sha256_file(path_64)
+            orig_64_fp = pe_body_fingerprint(path_64.read_bytes())
             results.append(
                 localize_exe(
                     path_64,
                     dst_64,
                     bundle,
                     expected_version,
+                    locale=locale,
                     target_lang_id=target_lang_id,
                     replace_lang=replace_lang,
                     patch_hardcoded=patch_hardcoded,
                     show_untranslated=show_untranslated,
                 )
             )
-            embedded_replace = (orig_64_sha, dst_64.read_bytes())
+            if orig_64_fp:
+                embedded_replace = (orig_64_fp, dst_64.read_bytes())
         else:
             print(ui_msg("skip_64", name=exe_64))
 
@@ -330,6 +350,7 @@ def localize_tool(
                     dst_32,
                     bundle,
                     expected_version,
+                    locale=locale,
                     target_lang_id=target_lang_id,
                     replace_lang=replace_lang,
                     patch_hardcoded=patch_hardcoded,

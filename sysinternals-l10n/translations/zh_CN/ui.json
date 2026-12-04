@@ -10,6 +10,7 @@
   "tool_hdr": "=== {name} (适配版本: {ver}) ===",
   "skip_64": "  [-] 未找到 64 位文件: {name} (跳过)",
   "skip_32": "  [-] 未找到 32 位文件: {name} (跳过)",
+  "skip_hardcoded_only": "  [-] {name} 不含 Win32 PE 界面资源，仅支持 --patch-hardcoded 模式本地化 (跳过)",
   "out_dir_notice": "模式: {mode} | 输出目录: {out_dir} | 文件名后缀: {suffix}",
   "mode_resource_only": "仅修改 PE 资源 (多语言 LANGID 共存)",
   "mode_hardcoded": "修改 PE 资源 + .rdata 硬编码字符串",

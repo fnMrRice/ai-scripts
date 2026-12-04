@@ -14,18 +14,21 @@ A lightweight, **data-driven**, zero-dependency Python toolkit for localizing Mi
 ## Features
 
 - **Pure Python + Win32 API**: Zero third-party dependencies (`ctypes` + `kernel32` / `version` / `imagehlp`). No Resource Hacker or Visual Studio `rc.exe` required.
-- **Data-Driven Configuration**: All 24 GUI tools (names, 32/64-bit filenames, expected PE `FileVersion`, and translation file templates) are defined in [`tools.json`](tools.json).
-- **Separated `resources` / `hardcoded` JSON Schema**:
-  - Program translations live in `translations/<LANG_ID>/<program>.json` with two explicit sections:
+- **Data-Driven Configuration**: All 26 GUI tools (49 executables — including WinUI `CoreinfoEx` and ANSI `LoadOrd`) are defined in [`tools.json`](tools.json) with names, 32/64-bit filenames, expected PE `FileVersion`, and translation file templates.
+- **Separated `resources` / `hardcoded` / `hardcoded_ansi` JSON Schema**:
+  - Program translations live in `translations/<LANG_ID>/<program>.json`:
     ```json
     {
       "resources": { "&File": "文件(&F)" },
-      "hardcoded": { "Path": "路径", "Read": "读取" }
+      "hardcoded": { "Path": "路径", "Read": "读取" },
+      "hardcoded_ansi": { "Time": "时间", "Disk": "磁盘" }
     }
     ```
+    (`hardcoded` patches UTF-16LE `.rdata` strings; optional `hardcoded_ansi` patches legacy ANSI `.rdata` strings using the locale's Windows codepage such as `gbk` for `zh_CN`.)
   - Script CLI messages default to English and support externalized translations under `translations/<LANG_ID>/ui.json` (`--ui-lang zh_CN` or `SYSINTERNALS_L10N_UI_LANG=zh_CN`).
 - **Safe `.rdata` Patching & Reference Relocation (`l10n/rdata_patcher.py`)**:
-  - **In-place patching**: Because UTF-16LE encodes both ASCII and BMP CJK characters at 2 bytes/char, shorter/equal translations are written directly in-place (with MSVC `/GF` tail-pooling collision checks).
+  - **Built-in `ShowEula()` safety guard**: Automatically skips Sysinternals' shared `ShowEula()` strings whose `wcslen` is baked into compile-time constant offsets inside its runtime `DLGTEMPLATE` builder, preventing broken/unconfirmable license dialogs.
+  - **In-place patching**: Shorter/equal translations are written directly in-place (with MSVC `/GF` tail-pooling collision checks).
   - **Overflow relocation**: Longer or tail-shared strings are placed in a newly appended read-only PE section (`.l10n`), automatically updating PE `.reloc` pointers (`HIGHLOW` on x86 / `DIR64` on x64) and x64 `.text` RIP-relative `LEA` instructions. Strings whose references cannot be reliably located are safely skipped with a warning.
 - **32-bit & 64-bit Shared + Embedded `BINRES` Auto-Sync**:
   - 32-bit and 64-bit binaries share the exact same translation JSON.
@@ -107,5 +110,6 @@ python .\sysinternals-l10n\localize.py --dir "<suite_dir>" --tools procexp --sho
 
 - **Curating `hardcoded` entries**: `.rdata` also holds registry keys, API/DLL names, kernel object types, and command-line flags. Only add verified UI display strings to `"hardcoded"`, and always preserve `printf` format specifiers (`%s`, `%d`, etc.) in their exact argument order.
 - **Overflow relocation scope**: On x86, all absolute pointers to `.rdata` are listed in `.reloc`. On x64, pointer tables (`.reloc` `DIR64`) and standard RIP-relative `LEA` instructions are relocated; if an overflow string is referenced through an unconventional instruction pattern that cannot be verified, it is skipped safely rather than corrupting code.
-- **Not covered**: Pure CLI tools (`handle`, `PsExec`, `sigcheck`, etc.), `.NET` single-file `RDCMan.exe`, and code-constructed UIs (`LoadOrd.exe`, `CoreinfoEx.exe`) have no Win32 UI resources.
+- **Not covered**: Pure CLI tools (`handle`, `PsExec`, `sigcheck`, etc.) and the `.NET` self-contained single-file `RDCMan.exe` (68 MB) do not use standard Win32 PE UI resources or `.rdata` string tables.
+- **BgInfo `.bgi` note**: In `--patch-hardcoded` mode, translating BgInfo's `Fields` list also localizes the `<Field>` placeholder tokens used in new templates; existing English `.bgi` config files expect the original English field tokens.
 - **Digital signatures**: Modifying PE resources or `.rdata` invalidates Microsoft's Authenticode signature on the generated copies (originals remain untouched).

@@ -1,0 +1,16 @@
+{
+  "resources": {},
+  "hardcoded": {},
+  "hardcoded_ansi": {
+    "Load order for drivers and services:": "驱动程序和服务的加载顺序:",
+    "Start value": "启动值",
+    "Group name": "组名",
+    "Service/Device": "服务/设备",
+    "Display Name": "显示名称",
+    "Image path": "映像路径",
+    "&OK": "确定(&O)",
+    "&Copy": "复制(&C)",
+    "Ready": "就绪",
+    "LoadOrder information has been copied to your ClipBoard.": "加载顺序信息已复制到剪贴板。"
+  }
+}

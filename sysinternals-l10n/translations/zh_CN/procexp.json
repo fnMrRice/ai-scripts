@@ -614,12 +614,30 @@
     "\nRefresh": "\n刷新"
   },
   "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+    "Wait Reason": "等待原因",
+    "User Time": "用户时间",
+    "Kernel Time": "内核时间",
+    "CPU Time": "CPU 时间",
+    "Start Time": "启动时间",
+    "Start Address": "起始地址",
+    "Base Pri": "基本优先级",
+    "Dyn Pri": "动态优先级",
+    "Context Switches": "上下文切换",
+    "Suspend Count": "挂起计数",
+    "Ideal CPU": "理想 CPU",
+    "Cycles Delta": "周期增量",
+    "Cycles": "周期",
+    "Mem Pri": "内存优先级",
+    "I/O Pri": "I/O 优先级",
+    "Process Memory": "进程内存",
+    "Process GPU": "进程 GPU",
+    "Status Bar": "状态栏",
+    "Select Columns": "选择列",
+    "Unable to set process affinity": "无法设置进程相关性",
+    "Browse for Symbols Directory": "浏览符号目录",
+    "Specify dbghelp.dll...": "指定 dbghelp.dll...",
+    "Unable to trim process working set": "无法修剪进程工作集",
+    "Min Working Set": "最小工作集",
+    "Max Working Set": "最大工作集"
   }
 }

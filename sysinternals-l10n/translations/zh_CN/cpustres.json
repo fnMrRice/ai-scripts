@@ -157,12 +157,20 @@
     "%Ts [Recovered]": "%Ts [已恢复]"
   },
   "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+    "Active?": "是否活动?",
+    "Activity": "活动级别",
+    "Priority": "优先级",
+    "Ideal CPU": "理想 CPU",
+    "Affinity": "相关性",
+    "Low": "低",
+    "Medium": "中",
+    "Busy": "繁忙",
+    "Maximum": "最大",
+    "Idle": "空闲",
+    "Lowest": "最低",
+    "Below Normal": "低于正常",
+    "Normal": "正常",
+    "Above Normal": "高于正常",
+    "Highest": "最高"
   }
 }

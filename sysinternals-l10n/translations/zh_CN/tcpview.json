@@ -86,12 +86,29 @@
     "Restore the window to normal size": "将窗口还原为正常大小"
   },
   "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+    "Process Name": "进程名称",
+    "Process ID": "进程 ID",
+    "Protocol": "协议",
+    "State": "状态",
+    "Local Address": "本地地址",
+    "Local Port": "本地端口",
+    "Remote Address": "远程地址",
+    "Remote Port": "远程端口",
+    "Create Time": "创建时间",
+    "Module Name": "模块名称",
+    "Sent Packets": "发送数据包",
+    "Recv Packets": "接收数据包",
+    "Sent Bytes": "发送字节",
+    "Recv Bytes": "接收字节",
+    "Paused": "已暂停",
+    "Update: %d sec": "刷新: %d 秒",
+    " Endpoints: ": " 终结点: ",
+    "Established: ": "已建立: ",
+    "Listening: ": "正在侦听: ",
+    "Time Wait: ": "等待超时: ",
+    "Close Wait: ": "等待关闭: ",
+    "States: ": "状态: ",
+    "(None)": "(无)",
+    "(All)": "(全部)"
   }
 }

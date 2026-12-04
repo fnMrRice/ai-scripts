@@ -29,12 +29,25 @@
     "Full Control": "完全控制"
   },
   "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+    "Share Path": "共享路径",
+    "Local Path": "本地路径",
+    "Domain": "域",
+    "Other Read": "其他读取",
+    "Other Write": "其他写入",
+    " <All domains>": " <所有域>",
+    " <IP address range>": " <IP 地址范围>",
+    "Share Permissions": "共享权限",
+    "Read/Write (%X)": "读/写 (%X)",
+    "Read (%X)": "只读 (%X)",
+    "Write (%X)": "只写 (%X)",
+    "Special (%X)": "特殊 (%X)",
+    "Bad file": "文件无效",
+    "Text Files (*.txt)": "文本文件 (*.txt)",
+    "Locate previously exported file": "选择之前导出的文件",
+    "Error reading file": "读取文件时出错",
+    "%s lost %s access to %s": "%s 失去了 %s 权限，目标: %s",
+    "%s gained %s access %s": "%s 获得了 %s 权限，目标: %s",
+    "%s removed": "已移除 %s",
+    "%s added": "已添加 %s"
   }
 }

@@ -47,13 +47,26 @@
     "Time Format (Ctrl+T)": "时间格式 (Ctrl+T)",
     "Font": "字体"
   },
-  "hardcoded": {
-    "Sysinternals License": "Sysinternals 许可协议",
-    "%s License Agreement": "%s 许可协议",
-    "License Agreement": "许可协议",
-    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
-    "&Agree": "同意(&A)",
-    "&Decline": "拒绝(&D)",
-    "&Print": "打印(&P)"
+  "hardcoded": {},
+  "hardcoded_ansi": {
+    "Time": "时间",
+    "Duration (s)": "持续时间(秒)",
+    "Disk": "磁盘",
+    "Request": "请求",
+    "Sector": "扇区",
+    "Length": "长度",
+    "Read": "读取",
+    "Write": "写入",
+    "Do you want to apply the updated filter to the current output?": "是否将更新后的筛选器应用到当前输出?",
+    "Filter Error": "筛选器错误",
+    "Invalid History Depth.": "历史记录深度无效。",
+    "No process selected": "未选择进程",
+    "Filter size exceeded": "超出筛选器大小限制",
+    "No items to search": "没有可搜索的项目",
+    "Cannot find string \"%s\"": "找不到字符串 \"%s\"",
+    "Diskmon Data (*.LOG)": "Diskmon 数据 (*.LOG)",
+    "Save Diskmon Output to File...": "将 Diskmon 输出保存到文件...",
+    "Save Error": "保存错误",
+    "Create File Failed.": "创建文件失败。"
   }
 }

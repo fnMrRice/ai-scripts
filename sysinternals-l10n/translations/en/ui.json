@@ -10,6 +10,7 @@
   "tool_hdr": "=== {name} (target version: {ver}) ===",
   "skip_64": "  [-] 64-bit executable not found: {name} (skipped)",
   "skip_32": "  [-] 32-bit executable not found: {name} (skipped)",
+  "skip_hardcoded_only": "  [-] {name} has no Win32 PE UI resources (run with --patch-hardcoded to localize)",
   "out_dir_notice": "Mode: {mode} | Output dir: {out_dir} | Suffix: {suffix}",
   "mode_resource_only": "PE resources only (multi-language LANGID)",
   "mode_hardcoded": "PE resources + hardcoded .rdata patching",
