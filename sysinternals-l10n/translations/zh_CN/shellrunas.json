@@ -1,12 +1,23 @@
 {
-  "OK": "确定",
-  "Copyright": "版权所有",
-  "Usage: ShellRunas [/reg [/quiet] | /regnetonly [/quiet] | /unreg | [/netonly] <program> <parameters>]": "用法: ShellRunas [/reg [/quiet] | /regnetonly [/quiet] | /unreg | [/netonly] <program> <parameters>]",
-  "Registers ShellRunas shell context-menu entry": "注册 ShellRunas 外壳右键菜单项",
-  "Registers ShellRunas /netonly shell context-menu entry ": "注册 ShellRunas /netonly 外壳右键菜单项",
-  "Unregisters ShellRunas shell context-menu entry": "注销 ShellRunas 外壳右键菜单项",
-  "Runs program with specified credentials  and parameters": "使用指定的凭据和参数运行程序",
-  "Use if specified credentials are for remote access only": "如果指定的凭据仅用于远程访问，请使用此选项",
-  "Does not show result dialog for registration": "注册时不显示结果对话框",
-  "Note: a command prompt will will flash when the program starts": "注意: 程序启动时命令提示符窗口会短暂闪现"
+  "resources": {
+    "OK": "确定",
+    "Copyright": "版权所有",
+    "Usage: ShellRunas [/reg [/quiet] | /regnetonly [/quiet] | /unreg | [/netonly] <program> <parameters>]": "用法: ShellRunas [/reg [/quiet] | /regnetonly [/quiet] | /unreg | [/netonly] <program> <parameters>]",
+    "Registers ShellRunas shell context-menu entry": "注册 ShellRunas 外壳右键菜单项",
+    "Registers ShellRunas /netonly shell context-menu entry ": "注册 ShellRunas /netonly 外壳右键菜单项",
+    "Unregisters ShellRunas shell context-menu entry": "注销 ShellRunas 外壳右键菜单项",
+    "Runs program with specified credentials  and parameters": "使用指定的凭据和参数运行程序",
+    "Use if specified credentials are for remote access only": "如果指定的凭据仅用于远程访问，请使用此选项",
+    "Does not show result dialog for registration": "注册时不显示结果对话框",
+    "Note: a command prompt will will flash when the program starts": "注意: 程序启动时命令提示符窗口会短暂闪现"
+  },
+  "hardcoded": {
+    "Sysinternals License": "Sysinternals 许可协议",
+    "%s License Agreement": "%s 许可协议",
+    "License Agreement": "许可协议",
+    "You can also use the /accepteula command-line switch to accept the EULA.": "也可使用 /accepteula 命令行参数直接接受最终用户许可协议。",
+    "&Agree": "同意(&A)",
+    "&Decline": "拒绝(&D)",
+    "&Print": "打印(&P)"
+  }
 }

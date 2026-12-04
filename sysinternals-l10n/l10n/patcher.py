@@ -1,14 +1,16 @@
-"""High-level orchestration: loading dictionaries, patching EXEs, BINRES sync, and verification."""
+"""High-level orchestration: loading dictionaries, patching PE resources & .rdata, BINRES sync, verification."""
 
 import hashlib
 import json
 import os
 import shutil
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 from .i18n import BASE_DIR, ui_msg
 from .pe_resources import TranslateContext, transform_dialog, transform_menu, transform_string_table
+from .rdata_patcher import patch_rdata_strings
 from .win32_api import (
     RT_DIALOG,
     RT_MENU,
@@ -26,6 +28,39 @@ TRANSFORMERS = {
     RT_STRING: ("STRING", transform_string_table),
 }
 
+# Standard Win32 LANGID mapping for multi-language PE resource injection
+LOCALE_TO_LANGID: Dict[str, int] = {
+    "zh_CN": 0x0804,
+    "zh-CN": 0x0804,
+    "zh_TW": 0x0404,
+    "zh-TW": 0x0404,
+    "zh_HK": 0x0C04,
+    "zh-HK": 0x0C04,
+    "ja_JP": 0x0411,
+    "ja": 0x0411,
+    "ko_KR": 0x0412,
+    "ko": 0x0412,
+    "en_US": 0x0409,
+    "en": 0x0409,
+    "de_DE": 0x0407,
+    "fr_FR": 0x040C,
+    "es_ES": 0x0C0A,
+    "ru_RU": 0x0419,
+    "pt_BR": 0x0416,
+}
+
+
+@dataclass
+class TranslationBundle:
+    resources: Dict[str, str]
+    hardcoded: Dict[str, str]
+
+
+def resolve_lang_id(locale: str, explicit_lang_id: Optional[int] = None) -> int:
+    if explicit_lang_id is not None:
+        return explicit_lang_id
+    return LOCALE_TO_LANGID.get(locale, 0x0409)
+
 
 def sha256_file(path: Path) -> str:
     h = hashlib.sha256()
@@ -35,7 +70,9 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
-def make_localized_name(exe_name: str, suffix: str = "-zh_CN") -> str:
+def make_localized_name(exe_name: str, suffix: str = "") -> str:
+    if not suffix:
+        return exe_name
     p = Path(exe_name)
     return f"{p.stem}{suffix}{p.suffix}"
 
@@ -53,15 +90,33 @@ def find_case_insensitive(directory: Path, filename: Optional[str]) -> Optional[
     return None
 
 
-def load_translations(slug: str, locale: str = "zh_CN", dict_path: Optional[Path] = None) -> Dict[str, str]:
-    """Load translation dictionary JSON from translations/<locale>/<slug>.json or custom path."""
+def load_translations(slug: str, locale: str = "zh_CN", dict_path: Optional[Path] = None) -> TranslationBundle:
+    """
+    Load translation JSON from translations/<locale>/<slug>.json or custom path.
+    Supports structured {"resources": {...}, "hardcoded": {...}} as well as legacy flat dicts.
+    """
     path = dict_path if dict_path is not None else (BASE_DIR / "translations" / locale / f"{slug}.json")
     if not path.exists():
         raise FileNotFoundError(ui_msg("dict_not_found", path=path))
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError(ui_msg("dict_invalid", path=path))
-    return {str(k): str(v) for k, v in data.items()}
+
+    if "resources" in data or "hardcoded" in data:
+        res_map = data.get("resources") or {}
+        hc_map = data.get("hardcoded") or {}
+        if not isinstance(res_map, dict) or not isinstance(hc_map, dict):
+            raise ValueError(ui_msg("dict_invalid", path=path))
+        return TranslationBundle(
+            resources={str(k): str(v) for k, v in res_map.items()},
+            hardcoded={str(k): str(v) for k, v in hc_map.items()},
+        )
+
+    # Backward compatibility for flat {en: translated} JSON
+    return TranslationBundle(
+        resources={str(k): str(v) for k, v in data.items()},
+        hardcoded={},
+    )
 
 
 def extract_all_strings(exe_path: str) -> Dict[str, List[str]]:
@@ -93,31 +148,49 @@ def verify_pe_resources(exe_path: str) -> Tuple[bool, str]:
 def localize_exe(
     src_path: Path,
     dst_path: Path,
-    translations: Dict[str, str],
+    bundle: TranslationBundle,
     expected_version: str,
+    target_lang_id: int = 0x0804,
+    replace_lang: bool = False,
+    patch_hardcoded: bool = False,
     embedded_replace: Optional[Tuple[str, bytes]] = None,
     show_untranslated: bool = False,
+    backup_if_inplace: bool = True,
 ) -> Dict:
-    """Copy src_path -> dst_path, strip invalid signature, update UI resources & embedded BINRES, and verify."""
+    """
+    Copy src_path -> dst_path, strip invalid signature, update PE UI resources
+    (either adding target_lang_id alongside original language or replacing in-place),
+    optionally patch hardcoded .rdata strings (in-place or via appended .l10n section),
+    and run binary verification.
+    """
     actual_version = get_file_version(str(src_path))
     version_mismatch = bool(expected_version and actual_version != expected_version)
     if version_mismatch:
         print(ui_msg("version_warn", name=src_path.name, expected=expected_version, actual=actual_version))
+
+    # Pick one source language per (rtype, rname) — prefer 0x0409 (en-US)
+    raw_items = read_resources(str(src_path))
+    by_key: Dict[Tuple, List[Tuple[int, bytes]]] = {}
+    for rtype, rname, lid, data in raw_items:
+        by_key.setdefault((rtype, rname), []).append((lid, data))
 
     updates = []
     total_seen = 0
     total_translated = 0
     all_untranslated: Set[str] = set()
 
-    for rtype, rname, lid, data in read_resources(str(src_path)):
+    for (rtype, rname), variants in by_key.items():
+        # Prefer en-US (0x0409) as source template when multiple languages already exist
+        src_lid, data = next(((l, d) for l, d in variants if l == 0x0409), variants[0])
         _, fn = TRANSFORMERS[rtype]
-        ctx = TranslateContext(translations, collect_only=False)
+        ctx = TranslateContext(bundle.resources, collect_only=False)
         new_data = fn(data, ctx)
         total_seen += len(ctx.seen)
         total_translated += ctx.translated_count
         all_untranslated.update(ctx.untranslated)
         if ctx.changed:
-            updates.append((rtype, rname, lid, new_data))
+            write_lid = src_lid if replace_lang else target_lang_id
+            updates.append((rtype, rname, write_lid, new_data))
 
     embedded_synced = 0
     if embedded_replace is not None:
@@ -128,12 +201,23 @@ def localize_exe(
                 embedded_synced += 1
 
     dst_path.parent.mkdir(parents=True, exist_ok=True)
+    if dst_path.resolve() == src_path.resolve() and backup_if_inplace:
+        bak = src_path.with_suffix(src_path.suffix + ".bak")
+        if not bak.exists():
+            shutil.copy2(src_path, bak)
+
     tmp_path = dst_path.with_suffix(dst_path.suffix + ".tmp")
     shutil.copy2(src_path, tmp_path)
 
+    rdata_stats = None
     try:
         strip_authenticode_signature(str(tmp_path))
-        write_resources(str(tmp_path), updates)
+        if updates:
+            write_resources(str(tmp_path), updates)
+
+        # IMPORTANT: Patch .rdata / append .l10n AFTER UpdateResourceW finishes
+        if patch_hardcoded and bundle.hardcoded:
+            rdata_stats = patch_rdata_strings(tmp_path, bundle.hardcoded)
 
         verified, vmsg = verify_pe_resources(str(tmp_path))
         if not verified:
@@ -148,7 +232,20 @@ def localize_exe(
                 pass
         raise
 
+    rdata_msg = ""
+    if rdata_stats is not None:
+        rdata_msg = ui_msg(
+            "rdata_info",
+            inplace=rdata_stats["in_place"],
+            reloc=rdata_stats["relocated"],
+            refs=rdata_stats["refs_redirected"],
+        )
+        if rdata_stats["skipped_no_ref"]:
+            samples = ", ".join(repr(s) for s in rdata_stats["skipped_no_ref"][:5])
+            print(ui_msg("rdata_skip_warn", count=len(rdata_stats["skipped_no_ref"]), samples=samples))
+
     extra = ui_msg("embedded_sync", count=embedded_synced) if embedded_synced else ""
+    written_lang = 0x0409 if replace_lang else target_lang_id
     print(
         ui_msg(
             "exe_ok",
@@ -158,6 +255,8 @@ def localize_exe(
             tr=total_translated,
             total=total_seen,
             res_cnt=len(updates),
+            lang=written_lang,
+            rdata=rdata_msg,
             extra=extra,
         )
     )
@@ -175,6 +274,7 @@ def localize_exe(
         "translated": total_translated,
         "untranslated": sorted(all_untranslated),
         "embedded_synced": embedded_synced,
+        "rdata": rdata_stats,
     }
 
 
@@ -183,10 +283,13 @@ def localize_tool(
     expected_version: str,
     exe_32: Optional[str],
     exe_64: Optional[str],
-    translations: Dict[str, str],
+    bundle: TranslationBundle,
     suite_dir: Path,
     out_dir: Optional[Path] = None,
-    suffix: str = "-zh_CN",
+    suffix: str = "",
+    target_lang_id: int = 0x0804,
+    replace_lang: bool = False,
+    patch_hardcoded: bool = False,
     show_untranslated: bool = False,
 ) -> List[Dict]:
     """Localize 64-bit first, then 32-bit (auto-syncing embedded 64-bit BINRES if present)."""
@@ -202,7 +305,16 @@ def localize_tool(
             dst_64 = out_dir / make_localized_name(path_64.name, suffix)
             orig_64_sha = sha256_file(path_64)
             results.append(
-                localize_exe(path_64, dst_64, translations, expected_version, show_untranslated=show_untranslated)
+                localize_exe(
+                    path_64,
+                    dst_64,
+                    bundle,
+                    expected_version,
+                    target_lang_id=target_lang_id,
+                    replace_lang=replace_lang,
+                    patch_hardcoded=patch_hardcoded,
+                    show_untranslated=show_untranslated,
+                )
             )
             embedded_replace = (orig_64_sha, dst_64.read_bytes())
         else:
@@ -216,8 +328,11 @@ def localize_tool(
                 localize_exe(
                     path_32,
                     dst_32,
-                    translations,
+                    bundle,
                     expected_version,
+                    target_lang_id=target_lang_id,
+                    replace_lang=replace_lang,
+                    patch_hardcoded=patch_hardcoded,
                     embedded_replace=embedded_replace,
                     show_untranslated=show_untranslated,
                 )

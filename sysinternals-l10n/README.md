@@ -1,23 +1,38 @@
-# Sysinternals Suite PE Resource Localization Toolkit
+# Sysinternals Suite PE Resource & `.rdata` Localization Toolkit
 
 [English](README.md) | [简体中文](README.zh_CN.md)
 
-A lightweight, **data-driven**, zero-dependency Python toolkit for localizing Microsoft Sysinternals Suite GUI executables by patching standard Win32 PE resources (`RT_MENU`, `RT_DIALOG`, `RT_STRING`).
+A lightweight, **data-driven**, zero-dependency Python toolkit for localizing Microsoft Sysinternals Suite GUI executables by patching Win32 PE resources (`RT_MENU`, `RT_DIALOG`, `RT_STRING`), with an optional `--patch-hardcoded` mode for patching hardcoded UTF-16LE strings in `.rdata` (including automatic `.l10n` section relocation and code/`.reloc` pointer redirection when translated strings overflow).
+
+## Two Localization Modes
+
+| Mode | Flag | PE Resources (`LANGID`) | `.rdata` Hardcoded Strings | Default Filename Suffix | Default Output Dir |
+| --- | --- | --- | --- | --- | --- |
+| **Resource-only (default)** | *(none)* | Adds target `LANGID` (e.g. `0x0804` for `zh_CN`) **alongside** original `0x0409` → true multi-language binary | Untouched | *(none)* — e.g. `procexp64.exe` | `<dir>/localized/` (originals safe) |
+| **Hardcoded `.rdata` mode** | `--patch-hardcoded` | Replaces original resource language to match patched `.rdata` | Patches `hardcoded` UTF-16LE entries (in-place or relocated to `.l10n`) | `-<locale>` — e.g. `procexp64-zh_CN.exe` | `<dir>` |
 
 ## Features
 
 - **Pure Python + Win32 API**: Zero third-party dependencies (`ctypes` + `kernel32` / `version` / `imagehlp`). No Resource Hacker or Visual Studio `rc.exe` required.
-- **Data-Driven Configuration**: All 24 GUI tools (names, 32-bit/64-bit filenames, expected PE `FileVersion`, and translation file templates) are defined in [`tools.json`](tools.json).
-- **Decoupled Translation Files**:
-  - Program UI strings live in `translations/<LANG_ID>/<program>.json` (currently includes full `zh_CN` dictionaries for all 24 GUI tools).
-  - Script CLI messages default to English and support externalized translations under `translations/<LANG_ID>/ui.json` (switchable via `--ui-lang zh_CN` or `SYSINTERNALS_L10N_UI_LANG=zh_CN`).
+- **Data-Driven Configuration**: All 24 GUI tools (names, 32/64-bit filenames, expected PE `FileVersion`, and translation file templates) are defined in [`tools.json`](tools.json).
+- **Separated `resources` / `hardcoded` JSON Schema**:
+  - Program translations live in `translations/<LANG_ID>/<program>.json` with two explicit sections:
+    ```json
+    {
+      "resources": { "&File": "文件(&F)" },
+      "hardcoded": { "Path": "路径", "Read": "读取" }
+    }
+    ```
+  - Script CLI messages default to English and support externalized translations under `translations/<LANG_ID>/ui.json` (`--ui-lang zh_CN` or `SYSINTERNALS_L10N_UI_LANG=zh_CN`).
+- **Safe `.rdata` Patching & Reference Relocation (`l10n/rdata_patcher.py`)**:
+  - **In-place patching**: Because UTF-16LE encodes both ASCII and BMP CJK characters at 2 bytes/char, shorter/equal translations are written directly in-place (with MSVC `/GF` tail-pooling collision checks).
+  - **Overflow relocation**: Longer or tail-shared strings are placed in a newly appended read-only PE section (`.l10n`), automatically updating PE `.reloc` pointers (`HIGHLOW` on x86 / `DIR64` on x64) and x64 `.text` RIP-relative `LEA` instructions. Strings whose references cannot be reliably located are safely skipped with a warning.
 - **32-bit & 64-bit Shared + Embedded `BINRES` Auto-Sync**:
   - 32-bit and 64-bit binaries share the exact same translation JSON.
-  - For 32-bit wrapper executables that embed the 64-bit executable inside `BINRES` (`ADExplorer`, `ADInsight`, `DiskView`, `procexp`, `Procmon`, `RAMMap`, `vmmap`, `ZoomIt`), the engine automatically replaces the embedded 64-bit copy (matched by SHA-256) with the newly localized 64-bit binary, while leaving embedded kernel drivers (`.sys`) completely untouched.
+  - For 32-bit wrapper executables embedding a 64-bit copy inside `BINRES` (`ADExplorer`, `ADInsight`, `DiskView`, `procexp`, `Procmon`, `RAMMap`, `vmmap`, `ZoomIt`), the engine automatically replaces the embedded 64-bit copy (matched by SHA-256) with the newly localized 64-bit binary while leaving kernel drivers (`.sys`) untouched.
 - **Non-Destructive & Version-Aware**:
-  - Originals are never modified; localized copies are written with `-zh_CN` (or custom `--suffix`).
-  - Strips stale Authenticode signature tables from modified copies and performs binary round-trip verification after every write.
-  - Compares each EXE's `FileVersion` against `expected_version` in `tools.json` and prints a clear warning when Sysinternals updates to a newer version while still performing best-effort string matching.
+  - Strips stale Authenticode signature tables from modified copies and performs binary round-trip verification.
+  - Warns when an EXE's `FileVersion` differs from `expected_version` in `tools.json` while continuing best-effort matching.
 
 ## Directory Layout
 
@@ -30,7 +45,8 @@ sysinternals-l10n/
 │   ├── i18n.py               # Script CLI UI i18n (English defaults + translations/<LANG_ID>/ui.json)
 │   ├── win32_api.py          # Win32 ctypes bindings, version info, Authenticode strip, resource I/O
 │   ├── pe_resources.py       # Pure binary RT_MENU / RT_DIALOG / RT_STRING parsers & rebuilders
-│   └── patcher.py            # High-level orchestration, BINRES 64-bit sync & round-trip verifier
+│   ├── rdata_patcher.py      # .rdata UTF-16LE patcher, .reloc/x64 LEA scanner & .l10n section appender
+│   └── patcher.py            # High-level orchestration, multi-lang LANGID, BINRES sync & verifier
 ├── translations/
 │   ├── en/
 │   │   └── ui.json           # Script CLI messages (English reference)
@@ -45,58 +61,51 @@ sysinternals-l10n/
 
 ## Usage
 
-### Localize all 24 GUI tools (45 executables) in one run
+### 1. Resource-only multi-language localization (default, no suffix → `<dir>/localized/`)
 ```powershell
-python .\sysinternals-l10n\localize.py
+python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.02.06"
 ```
 
-### Use Chinese CLI output
+### 2. Patch both PE resources and hardcoded `.rdata` strings (auto `-zh_CN` suffix)
 ```powershell
-python .\sysinternals-l10n\localize.py --ui-lang zh_CN
+python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.02.06" --patch-hardcoded
 ```
 
-### Point to a newer SysinternalsSuite directory after an update
+### 3. Use Chinese CLI output or select specific tools
 ```powershell
-python .\sysinternals-l10n\localize.py --dir "D:\Software\Tools\SysinternalsSuite-2026.xx.xx"
+python .\sysinternals-l10n\localize.py --ui-lang zh_CN --tools procexp procmon accessenum
 ```
 
-### Localize only specific tools
-```powershell
-python .\sysinternals-l10n\localize.py --tools procexp procmon autoruns tcpview
-```
-
-### Inspect configured tools or dump strings from a new build
+### 4. Inspect tools or dump strings for translation/updates
 ```powershell
 python .\sysinternals-l10n\localize.py --list
-python .\sysinternals-l10n\localize.py --dump procexp
-python .\sysinternals-l10n\localize.py --tools procexp --show-untranslated
+python .\sysinternals-l10n\localize.py --dir "<suite_dir>" --dump procexp
+python .\sysinternals-l10n\localize.py --dir "<suite_dir>" --dump-hardcoded accessenum
+python .\sysinternals-l10n\localize.py --dir "<suite_dir>" --tools procexp --show-untranslated
 ```
 
 ### Common CLI Options
 | Option | Description |
 | --- | --- |
 | `--dir, -d <path>` | Source SysinternalsSuite directory (default: parent of this folder) |
-| `--out-dir, -o <path>` | Output directory (default: same as `--dir`) |
+| `--out-dir, -o <path>` | Output directory (default: `<dir>/localized` when suffix is empty, else `<dir>`) |
 | `--config, -c <path>` | Custom `tools.json` manifest path |
 | `--locale, -l <locale>` | Target locale ID for `translations/<locale>/<program>.json` (default: `zh_CN`) |
-| `--suffix <suffix>` | Output filename suffix (default: `-<locale>`, i.e. `-zh_CN`) |
+| `--lang-id <id>` | Override Win32 PE resource `LANGID` (e.g. `0x0804` for `zh_CN`) |
+| `--replace-lang` | Replace original `0x0409` resource in-place instead of adding target `LANGID` alongside it |
+| `--patch-hardcoded` | Also patch hardcoded UTF-16LE `.rdata` strings (and append `.l10n` section on overflow); defaults suffix to `-<locale>` |
+| `--in-place` | Allow overwriting source EXEs when suffix is empty (automatically creates `.bak` backups first) |
+| `--suffix <suffix>` | Custom output filename suffix (default: empty for resource-only, `-<locale>` for `--patch-hardcoded`) |
 | `--tools <slug...>` | Process only the listed tool slugs |
-| `--show-untranslated` | Print unmatched strings after localization (helpful after updates) |
-| `--dump <slug>` | Dump all extractable Win32 UI strings of a tool as JSON without patching |
-| `--list` | Print all tools configured in `tools.json` |
+| `--show-untranslated` | Print unmatched resource strings after localization |
+| `--dump <slug>` | Dump extractable Win32 PE resource strings as JSON without patching |
+| `--dump-hardcoded <slug>` | Dump referenced UTF-16LE `.rdata` strings as JSON without patching |
+| `--list` | List all tools configured in `tools.json` |
 | `--ui-lang <lang>` | Script CLI output language from `translations/<lang>/ui.json` (default: `en`) |
 
-## Adding a New Language or Tool
+## Caveats & Safety Notes
 
-- **New language**: Create `translations/<LANG_ID>/<program>.json` (and optionally `translations/<LANG_ID>/ui.json`), then run `python localize.py --locale <LANG_ID>`.
-- **New tool / version bump**: Edit [`tools.json`](tools.json) and add/update `translations/<LANG_ID>/<program>.json`. No Python code changes required.
-
-## Scope & Known Limitations
-
-- **Covered**: All 24 Sysinternals GUI utilities containing Win32 `MENU` / `DIALOG` / `STRING` resources (45 x86/x64 executables total).
-- **Not covered by PE resource patching alone**:
-  - Command-line tools (`handle`, `PsExec`, `sigcheck`, `procdump`, `strings`, `sdelete`, etc.): console text is hardcoded in `.rdata`.
-  - `RDCMan.exe` / `RDCMan-x86.exe`: self-contained .NET single-file executable without Win32 UI resources.
-  - `LoadOrd.exe` and `CoreinfoEx.exe`: UI text is constructed dynamically in code rather than Win32 resources.
-  - Even within GUI tools, certain runtime-generated column headers or status strings are hardcoded in binary sections and remain English when only PE resources are modified.
-- **Digital signatures**: Modifying PE resources invalidates Microsoft's Authenticode signature on the generated `-zh_CN.exe` copies (originals remain untouched and validly signed).
+- **Curating `hardcoded` entries**: `.rdata` also holds registry keys, API/DLL names, kernel object types, and command-line flags. Only add verified UI display strings to `"hardcoded"`, and always preserve `printf` format specifiers (`%s`, `%d`, etc.) in their exact argument order.
+- **Overflow relocation scope**: On x86, all absolute pointers to `.rdata` are listed in `.reloc`. On x64, pointer tables (`.reloc` `DIR64`) and standard RIP-relative `LEA` instructions are relocated; if an overflow string is referenced through an unconventional instruction pattern that cannot be verified, it is skipped safely rather than corrupting code.
+- **Not covered**: Pure CLI tools (`handle`, `PsExec`, `sigcheck`, etc.), `.NET` single-file `RDCMan.exe`, and code-constructed UIs (`LoadOrd.exe`, `CoreinfoEx.exe`) have no Win32 UI resources.
+- **Digital signatures**: Modifying PE resources or `.rdata` invalidates Microsoft's Authenticode signature on the generated copies (originals remain untouched).
